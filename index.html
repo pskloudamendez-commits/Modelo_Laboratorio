@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSKloud · Modelo Relacional y Diccionario de Datos — Laboratorios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+/* ===== PSKloud Design Tokens ===== */
+:root {
+  --psk-blue: #00689D;
+  --psk-green: #A4BD54;
+  --psk-white: #FFFFFF;
+  --psk-dark-bg: #031926;
+  --psk-dark-card: #0a2a3d;
+  --psk-dark-border: #0d3a52;
+  --psk-light-bg: #F4F7FA;
+  --psk-light-card: #FFFFFF;
+  --psk-light-border: #E2E8F0;
+  --psk-text-dark: #1E293B;
+  --psk-text-muted: #64748B;
+  --psk-text-light: #F1F5F9;
+  --psk-radius: 12px;
+  --psk-radius-sm: 8px;
+  --font-sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+[data-theme="light"] {
+  --bg: var(--psk-light-bg);
+  --card: var(--psk-light-card);
+  --border: var(--psk-light-border);
+  --text: var(--psk-text-dark);
+  --text-muted: var(--psk-text-muted);
+  --nav-bg: var(--psk-white);
+  --header-bg: linear-gradient(135deg, #00689D 0%, #004d75 100%);
+  --chip-bg: #EEF2F7;
+  --chip-hover: #D6EAF8;
+  --table-header: var(--psk-blue);
+  --table-stripe: #F8FAFC;
+  --table-hover: #EBF5FB;
+  --sidebar-bg: #FFFFFF;
+  --accent-soft: rgba(0, 104, 157, 0.08);
+}
+
+[data-theme="dark"] {
+  --bg: var(--psk-dark-bg);
+  --card: var(--psk-dark-card);
+  --border: var(--psk-dark-border);
+  --text: var(--psk-text-light);
+  --text-muted: #94A3B8;
+  --nav-bg: #041e2e;
+  --header-bg: linear-gradient(135deg, #031926 0%, #0a2a3d 100%);
+  --chip-bg: #0d3a52;
+  --chip-hover: #0f4a68;
+  --table-header: #005a87;
+  --table-stripe: #062033;
+  --table-hover: #0a2f45;
+  --sidebar-bg: #041e2e;
+  --accent-soft: rgba(0, 104, 157, 0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  transition: background 0.25s ease, color 0.25s ease;
+  min-height: 100vh;
+}
+
+/* Header */
+.psk-header {
+  background: var(--header-bg);
+  color: white;
+  padding: 1.25rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid rgba(164, 189, 84, 0.3);
+}
+.psk-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.psk-logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, #00689D, #A4BD54);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.85rem; color: white;
+}
+.psk-brand h1 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.psk-brand p {
+  font-size: 0.75rem;
+  opacity: 0.85;
+  margin-top: 1px;
+}
+.psk-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.psk-btn {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+}
+.psk-btn:hover { background: rgba(255,255,255,0.12); }
+.psk-btn.primary {
+  background: var(--psk-green);
+  border-color: var(--psk-green);
+  color: #031926;
+  font-weight: 600;
+}
+.psk-btn.primary:hover { filter: brightness(1.08); }
+
+/* Nav */
+.psk-nav {
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0.6rem 1.75rem;
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.psk-nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+.psk-nav a:hover, .psk-nav a.active {
+  color: var(--psk-blue);
+  background: var(--accent-soft);
+}
+.search-wrap {
+  margin-left: auto;
+}
+.search-wrap input {
+  font-family: var(--font-sans);
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.875rem;
+  min-width: 220px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-wrap input:focus {
+  border-color: var(--psk-blue);
+  box-shadow: 0 0 0 3px rgba(0,104,157,0.15);
+}
+
+/* Layout */
+.container {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 3rem;
+}
+section { margin-bottom: 2.75rem; }
+h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+h2::before {
+  content: '';
+  width: 4px;
+  height: 1.2em;
+  background: linear-gradient(180deg, var(--psk-blue), var(--psk-green));
+  border-radius: 2px;
+}
+h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 1.25rem 0 0.6rem;
+}
+h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 1rem 0 0.5rem;
+}
+
+/* Cards */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--psk-radius);
+  padding: 1.35rem;
+  margin-bottom: 1rem;
+  transition: background 0.25s, border-color 0.25s;
+}
+.card-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--psk-blue);
+  margin-bottom: 0.5rem;
+}
+
+/* Stats */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+.stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--psk-radius-sm);
+  padding: 1.1rem 1rem;
+  text-align: center;
+}
+.stat .num {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--psk-blue);
+  line-height: 1.1;
+}
+.stat .label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+/* Domain / entity cards */
+.domain-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--psk-radius);
+  padding: 1.15rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.domain-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.badge {
+  background: var(--psk-blue);
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+.badge-pk { background: var(--psk-green); color: #031926; }
+.badge-fk { background: #3B82F6; color: white; }
+.badge-empty { background: #EF4444; color: white; }
+.badge-data { background: #F59E0B; color: #031926; }
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.45rem;
+}
+.table-chip {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--chip-bg);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+  text-decoration: none;
+  display: block;
+}
+.table-chip:hover {
+  background: var(--chip-hover);
+  border-color: var(--psk-blue);
+  color: var(--psk-blue);
+}
+.table-chip.has-data {
+  border-left: 3px solid var(--psk-green);
+}
+
+/* Tables */
+table.dict {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  margin-top: 0.6rem;
+}
+table.dict th {
+  background: var(--table-header);
+  color: white;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+table.dict td {
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+table.dict tr:nth-child(even) { background: var(--table-stripe); }
+table.dict tr:hover { background: var(--table-hover); }
+.pk-badge {
+  display: inline-block;
+  background: var(--psk-green);
+  color: #031926;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.12rem 0.4rem;
+  border-radius: 4px;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--accent-soft);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  color: var(--psk-blue);
+}
+
+/* Mermaid */
+.mermaid {
+  background: var(--card);
+  border-radius: var(--psk-radius);
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+/* Relation boxes */
+.rel-box {
+  background: var(--accent-soft);
+  border-left: 4px solid var(--psk-blue);
+  padding: 0.85rem 1.1rem;
+  margin: 0.7rem 0;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.9rem;
+}
+.note {
+  background: rgba(164, 189, 84, 0.12);
+  border: 1px solid rgba(164, 189, 84, 0.35);
+  border-radius: var(--psk-radius-sm);
+  padding: 0.9rem 1.1rem;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+}
+ul, ol { padding-left: 1.35rem; margin: 0.5rem 0; }
+li { margin-bottom: 0.35rem; }
+p { margin-bottom: 0.6rem; }
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 1.75rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  border-top: 1px solid var(--border);
+}
+footer a { color: var(--psk-blue); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+.hidden { display: none !important; }
+
+@media (max-width: 720px) {
+  .psk-header { padding: 1rem; }
+  .psk-brand h1 { font-size: 1rem; }
+  .search-wrap { width: 100%; margin-left: 0; margin-top: 0.5rem; }
+  .search-wrap input { width: 100%; min-width: 0; }
+  .psk-nav { padding: 0.5rem 1rem; }
+}
+</style>
+</head>
+<body>
+<header class="psk-header">
+  <div class="psk-brand">
+    <div class="psk-logo">PS</div>
+    <div>
+      <h1>PSKloud · Modelo Relacional</h1>
+      <p>Premium Soft · Laboratorios · laboratoriossql · 20 tablas</p>
+    </div>
+  </div>
+  <div class="psk-actions">
+    <button class="psk-btn" id="themeToggle" onclick="toggleTheme()">
+      <span id="themeIcon">☀</span> <span id="themeLabel">Modo Claro</span>
+    </button>
+    <a class="psk-btn primary" href="#diccionario">Ver Diccionario</a>
+  </div>
+</header>
+
+<nav class="psk-nav">
+  <a href="#resumen">Resumen</a>
+  <a href="#modelo">Modelo Relacional</a>
+  <a href="#relaciones">Relaciones</a>
+  <a href="#dominios">Dominios</a>
+  <a href="#diccionario">Diccionario</a>
+  <a href="#notas">Notas</a>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Buscar tabla…" oninput="filterTables()">
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- ========== RESUMEN ========== -->
+  <section id="resumen">
+    <h2>Resumen del Sistema</h2>
+    <div class="stats">
+      <div class="stat"><div class="num">20</div><div class="label">Tablas</div></div>
+      <div class="stat"><div class="num">InnoDB</div><div class="label">Motor</div></div>
+      <div class="stat"><div class="num">utf8</div><div class="label">Charset</div></div>
+      <div class="stat"><div class="num">5</div><div class="label">Dominios</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Arquitectura · Premium Soft Laboratorios</div>
+      <p>Base de datos del <strong>Sistema de Gestión de Laboratorios Clínicos</strong> de Premium Soft. El esquema es heredado de una aplicación original en Visual FoxPro y presenta características típicas de migraciones antiguas:</p>
+      <ul style="color:var(--text-muted); font-size:0.9rem;">
+        <li>20 tablas (varias sin filas de datos de demostración).</li>
+        <li>No se definieron <code>PRIMARY KEY</code> ni <code>FOREIGN KEY</code> formales; solo índices (<code>KEY</code>).</li>
+        <li>Campos de control multiempresa / multiagencia (<code>id_empresa</code>, <code>agencia</code>).</li>
+        <li>Integración con un sistema de facturación externo (clínicas) a través del campo <code>factura</code>.</li>
+        <li>Catálogo de tipos de examen, parámetros, bioanalistas, resultados y reportes.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ========== MODELO ========== -->
+  <section id="modelo">
+    <h2>Modelo Relacional (Entidades)</h2>
+    <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">Las claves primarias se <em>infieren</em> a partir de los índices y el uso real de los campos (no existen restricciones PK formales en el DDL).</p>
+
+    <div class="card">
+      <div class="card-title">Vista conceptual · Entidades centrales</div>
+      <p style="margin-bottom:1rem;font-size:0.9rem;color:var(--text-muted)">Diagrama entidad-relación simplificado. Las relaciones son lógicas (campos comunes), no constraints formales.</p>
+      <div class="mermaid">
+erDiagram
+    TIPOEXAMENESTI ||--o{ TIPOEXAMENESMV : "tiene parámetros"
+    TIPOEXAMENESTI ||--o{ EXAMENESTI : "tipo de"
+    BIOANALISTAS ||--o{ EXAMENESTI : "registra"
+    EXAMENESTI ||--o{ EXAMENESMV : "detalle"
+    USUARIOS ||--o{ USEROPTION : "permisos"
+    OPTMENU ||--o{ USEROPTION : "opción"
+    AGENDAUS ||--o{ AGENDA : "usuario"
+    AGENDAUS ||--o{ AGENDAMV : "eventos"
+
+    TIPOEXAMENESTI {
+        varchar codigo PK
+        varchar nombre
+        varchar codigoinventario
+    }
+    TIPOEXAMENESMV {
+        varchar codigoex FK
+        varchar nombre
+        varchar inferior
+        varchar superior
+        varchar unidad
+    }
+    BIOANALISTAS {
+        varchar codigo PK
+        varchar nombre
+        varchar cedula
+        date ingreso
+    }
+    EXAMENESTI {
+        varchar factura
+        varchar codigo FK
+        varchar pid
+        varchar paciente
+        varchar bioana FK
+        date fecha
+    }
+    EXAMENESMV {
+        varchar factura
+        varchar codigoex FK
+        varchar pid
+        varchar nombre
+        longtext resultado
+    }
+    USUARIOS {
+        varchar username PK
+        varchar userid
+        tinyint uperfsuper
+    }
+    OPTMENU {
+        varchar modulo
+        varchar codigo
+        varchar nombre
+    }
+    USEROPTION {
+        varchar username FK
+        varchar modulo
+        varchar codigo
+    }
+    CONFIG {
+        varchar nrofiscal1
+        varchar direccion
+        varchar monnac
+    }
+    REPORTES {
+        varchar tipo
+        varchar namereport
+        varchar titulo
+    }
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dominio Clínico / Laboratorio</div>
+      <table class="dict">
+        <thead>
+          <tr><th>Entidad</th><th>Clave lógica (inferida)</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>bioanalistas</code></td><td><code>codigo</code></td><td>Personal de laboratorio (bioanalistas) que registran resultados.</td></tr>
+          <tr><td><code>tipoexamenesti</code></td><td><code>codigo</code></td><td>Catálogo de tipos / grupos de exámenes (Hematología, Química, Orina, etc.).</td></tr>
+          <tr><td><code>tipoexamenesmv</code></td><td><code>codigoex + nombre</code></td><td>Parámetros / analitos de cada tipo de examen (rangos, unidades, resultados predefinidos).</td></tr>
+          <tr><td><code>examenesti</code></td><td><code>factura + codigo + pid</code></td><td>Cabecera de un resultado de examen asociado a una factura y paciente.</td></tr>
+          <tr><td><code>examenesmv</code></td><td><code>factura + codigoex + pid + nombre</code></td><td>Detalle de valores de cada parámetro del examen.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dominio de Seguridad y Configuración</div>
+      <table class="dict">
+        <thead>
+          <tr><th>Entidad</th><th>Clave lógica (inferida)</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>usuarios</code></td><td><code>username</code> / <code>userid</code></td><td>Usuarios del sistema y permisos globales.</td></tr>
+          <tr><td><code>optmenu</code></td><td><code>modulo + codigo</code></td><td>Opciones de menú disponibles en el sistema.</td></tr>
+          <tr><td><code>useroption</code></td><td><code>username + modulo + codigo</code></td><td>Opciones de menú asignadas a cada usuario.</td></tr>
+          <tr><td><code>config</code></td><td>(tabla de una sola fila)</td><td>Parámetros generales de la instalación (RIF, moneda, rutas, etc.).</td></tr>
+          <tr><td><code>ahelp</code></td><td><code>codigoid</code></td><td>Textos de ayuda contextual.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dominio de Reportes y Procesos</div>
+      <table class="dict">
+        <thead>
+          <tr><th>Entidad</th><th>Clave lógica</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>reportes</code></td><td><code>tipo + namereport</code></td><td>Definición de reportes del sistema.</td></tr>
+          <tr><td><code>cfgrep</code></td><td><code>reporte</code></td><td>Configuración avanzada de reportes (condiciones, campos).</td></tr>
+          <tr><td><code>procesos</code></td><td><code>modulo + titulo</code></td><td>Procesos adicionales / personalizados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dominio de Agenda y Utilidades</div>
+      <table class="dict">
+        <thead>
+          <tr><th>Entidad</th><th>Clave lógica</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>agendaus</code></td><td><code>nombre</code></td><td>Usuarios de la agenda interna.</td></tr>
+          <tr><td><code>agenda</code></td><td><code>usuario + fecha</code></td><td>Agenda diaria (mañana / tarde / noche).</td></tr>
+          <tr><td><code>agendamv</code></td><td><code>fecha + hora + usuario</code></td><td>Eventos / recordatorios de agenda.</td></tr>
+          <tr><td><code>telefono</code></td><td><code>nombre</code></td><td>Directorio telefónico interno.</td></tr>
+          <tr><td><code>errores</code></td><td>(log)</td><td>Registro de errores de la aplicación.</td></tr>
+          <tr><td><code>tranuser</code></td><td>(auditoría)</td><td>Transacciones / acciones de usuarios.</td></tr>
+          <tr><td><code>userlist</code></td><td><code>estacion + usuario</code></td><td>Sesiones activas por estación.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ========== RELACIONES ========== -->
+  <section id="relaciones">
+    <h2>Relaciones Inferidas</h2>
+    <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">Dado que el DDL original no declara <code>FOREIGN KEY</code>, las relaciones se deducen por nombres de campos, uso en la aplicación y datos existentes.</p>
+
+    <div class="rel-box">
+      <strong>1 : N</strong> &nbsp; <code>tipoexamenesti.codigo</code> → <code>tipoexamenesmv.codigoex</code><br>
+      Un tipo de examen tiene muchos parámetros / analitos.
+    </div>
+    <div class="rel-box">
+      <strong>1 : N</strong> &nbsp; <code>tipoexamenesti.codigo</code> → <code>examenesti.codigo</code><br>
+      Un tipo de examen puede aparecer en múltiples registros de resultados (cabecera).
+    </div>
+    <div class="rel-box">
+      <strong>1 : N</strong> &nbsp; <code>examenesti (factura, codigo, pid)</code> → <code>examenesmv (factura, codigoex, pid)</code><br>
+      Una cabecera de resultado genera múltiples líneas de detalle (uno por parámetro).
+    </div>
+    <div class="rel-box">
+      <strong>1 : N</strong> &nbsp; <code>bioanalistas.codigo</code> → <code>examenesti.bioana</code><br>
+      Un bioanalista puede registrar muchos resultados.
+    </div>
+    <div class="rel-box">
+      <strong>1 : N</strong> &nbsp; <code>usuarios.username</code> → <code>useroption.username</code><br>
+      Un usuario tiene un conjunto de opciones de menú habilitadas.
+    </div>
+    <div class="rel-box">
+      <strong>1 : N</strong> &nbsp; <code>optmenu (modulo, codigo)</code> → <code>useroption (modulo, codigo)</code><br>
+      Las opciones de menú del sistema se asignan a usuarios.
+    </div>
+    <div class="rel-box">
+      <strong>1 : N</strong> &nbsp; <code>agendaus.nombre</code> → <code>agenda.usuario</code> / <code>agendamv.usuario</code><br>
+      Usuarios de agenda tienen registros diarios y eventos.
+    </div>
+    <div class="rel-box">
+      <strong>N : 1</strong> (externa) &nbsp; <code>examenesti.factura</code> / <code>examenesmv.factura</code> → Sistema de Facturación de Clínicas<br>
+      La factura proviene de otro módulo (no presente en este esquema).
+    </div>
+
+    <div class="note">
+      <strong>Nota:</strong> Los campos <code>id_empresa</code> y <code>agencia</code> aparecen en varias tablas (agenda, agendamv, agendaus, examenesmv, examenesti) y sugieren un diseño multi-empresa / multi-sucursal, aunque en los datos de demostración suelen estar vacíos.
+    </div>
+  </section>
+
+  <!-- ========== DOMINIOS ========== -->
+  <section id="dominios">
+    <h2>Tablas por Dominio Funcional</h2>
+
+    <div class="domain-card">
+      <h3 class="domain-title">Clínico / Resultados <span class="badge">5</span></h3>
+      <div class="table-grid">
+        <a class="table-chip has-data" href="#t-bioanalistas">bioanalistas</a>
+        <a class="table-chip has-data" href="#t-tipoexamenesti">tipoexamenesti</a>
+        <a class="table-chip has-data" href="#t-tipoexamenesmv">tipoexamenesmv</a>
+        <a class="table-chip has-data" href="#t-examenesti">examenesti</a>
+        <a class="table-chip has-data" href="#t-examenesmv">examenesmv</a>
+      </div>
+    </div>
+
+    <div class="domain-card">
+      <h3 class="domain-title">Seguridad y Configuración <span class="badge">5</span></h3>
+      <div class="table-grid">
+        <a class="table-chip has-data" href="#t-usuarios">usuarios</a>
+        <a class="table-chip has-data" href="#t-optmenu">optmenu</a>
+        <a class="table-chip has-data" href="#t-useroption">useroption</a>
+        <a class="table-chip has-data" href="#t-config">config</a>
+        <a class="table-chip has-data" href="#t-ahelp">ahelp</a>
+      </div>
+    </div>
+
+    <div class="domain-card">
+      <h3 class="domain-title">Reportes y Procesos <span class="badge">3</span></h3>
+      <div class="table-grid">
+        <a class="table-chip has-data" href="#t-reportes">reportes</a>
+        <a class="table-chip" href="#t-restantes">cfgrep</a>
+        <a class="table-chip" href="#t-restantes">procesos</a>
+      </div>
+    </div>
+
+    <div class="domain-card">
+      <h3 class="domain-title">Agenda y Utilidades <span class="badge">7</span></h3>
+      <div class="table-grid">
+        <a class="table-chip" href="#t-restantes">agenda</a>
+        <a class="table-chip" href="#t-restantes">agendamv</a>
+        <a class="table-chip" href="#t-restantes">agendaus</a>
+        <a class="table-chip" href="#t-restantes">telefono</a>
+        <a class="table-chip has-data" href="#t-errores">errores</a>
+        <a class="table-chip has-data" href="#t-restantes">tranuser</a>
+        <a class="table-chip" href="#t-restantes">userlist</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== DICCIONARIO ========== -->
+  <section id="diccionario">
+    <h2>Diccionario de Datos</h2>
+    <p style="color:var(--text-muted);margin-bottom:1rem;font-size:0.9rem;">Descripción detallada de cada tabla, columnas, tipos y significado semántico.</p>
+
+    <!-- bioanalistas -->
+    <div class="card" id="t-bioanalistas">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">bioanalistas <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Catálogo de bioanalistas que trabajan en el laboratorio. Se utiliza al registrar y firmar resultados.</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Nulo</th><th>Default</th><th>Índice</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>codigo</code></td><td>varchar(8)</td><td>NO</td><td>''</td><td><span class="pk-badge">PK lógica</span></td><td>Código único del bioanalista</td></tr>
+          <tr><td><code>nombre</code></td><td>varchar(60)</td><td>NO</td><td>''</td><td>KEY</td><td>Nombre completo</td></tr>
+          <tr><td><code>cedula</code></td><td>varchar(15)</td><td>NO</td><td>''</td><td></td><td>Documento de identidad</td></tr>
+          <tr><td><code>ingreso</code></td><td>date</td><td>NO</td><td>'0000-00-00'</td><td></td><td>Fecha de ingreso</td></tr>
+          <tr><td><code>telefono</code></td><td>varchar(60)</td><td>NO</td><td>''</td><td></td><td>Teléfono de contacto</td></tr>
+          <tr><td><code>direccion</code></td><td>varchar(60)</td><td>NO</td><td>''</td><td></td><td>Dirección</td></tr>
+          <tr><td><code>colegio</code></td><td>varchar(15)</td><td>NO</td><td>''</td><td></td><td>Número de colegio profesional</td></tr>
+          <tr><td><code>expediente</code></td><td>longtext</td><td>SÍ</td><td>NULL</td><td></td><td>Notas / historial</td></tr>
+          <tr><td><code>rutafoto</code></td><td>varchar(200)</td><td>NO</td><td>''</td><td></td><td>Ruta de la fotografía</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- tipoexamenesti -->
+    <div class="card" id="t-tipoexamenesti">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">tipoexamenesti <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Maestro de tipos / grupos de exámenes de laboratorio (Hematología, Química Clínica, Orina, etc.).</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Nulo</th><th>Default</th><th>Índice</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>codigo</code></td><td>varchar(6)</td><td>NO</td><td>''</td><td><span class="pk-badge">PK lógica</span></td><td>Código del tipo de examen</td></tr>
+          <tr><td><code>nombre</code></td><td>varchar(60)</td><td>NO</td><td>''</td><td>KEY</td><td>Nombre descriptivo</td></tr>
+          <tr><td><code>codigoinventario</code></td><td>varchar(25)</td><td>NO</td><td>''</td><td></td><td>Código de inventario / facturación (opcional)</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- tipoexamenesmv -->
+    <div class="card" id="t-tipoexamenesmv">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">tipoexamenesmv <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Parámetros (analitos) que componen cada tipo de examen. Incluye rangos de referencia, unidades y hasta 10 resultados predefinidos.</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Nulo</th><th>Default</th><th>Índice</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>codigoex</code></td><td>varchar(6)</td><td>NO</td><td>''</td><td><span class="pk-badge" style="background:#3B82F6;color:white">FK → tipoexamenesti</span></td><td>Código del tipo de examen</td></tr>
+          <tr><td><code>nombre</code></td><td>varchar(80)</td><td>NO</td><td>''</td><td>KEY</td><td>Nombre del parámetro / analito</td></tr>
+          <tr><td><code>inferior</code></td><td>varchar(200)</td><td>NO</td><td>''</td><td></td><td>Valor inferior de referencia</td></tr>
+          <tr><td><code>superior</code></td><td>varchar(200)</td><td>NO</td><td>''</td><td></td><td>Valor superior de referencia</td></tr>
+          <tr><td><code>posicion</code></td><td>double(4,0)</td><td>NO</td><td>0</td><td></td><td>Orden de presentación</td></tr>
+          <tr><td><code>unidad</code></td><td>varchar(20)</td><td>NO</td><td>''</td><td></td><td>Unidad de medida</td></tr>
+          <tr><td><code>impsiempre</code></td><td>tinyint(4)</td><td>NO</td><td>0</td><td></td><td>Imprimir siempre (1=sí)</td></tr>
+          <tr><td><code>resultado1</code> … <code>resultado0</code></td><td>longtext</td><td>SÍ</td><td>NULL</td><td></td><td>Hasta 10 resultados predefinidos</td></tr>
+          <tr><td><code>refer1</code>, <code>refer2</code></td><td>varchar(40)</td><td>NO</td><td>''</td><td></td><td>Referencias adicionales</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- examenesti -->
+    <div class="card" id="t-examenesti">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">examenesti <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Cabecera de un resultado de laboratorio. Se asocia a una factura del sistema de clínicas y a un bioanalista.</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Nulo</th><th>Default</th><th>Índice</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>factura</code></td><td>varchar(8)</td><td>NO</td><td>''</td><td>KEY</td><td>Número de factura (origen externo)</td></tr>
+          <tr><td><code>agencia</code></td><td>varchar(3)</td><td>NO</td><td>''</td><td></td><td>Código de agencia / sucursal</td></tr>
+          <tr><td><code>paciente</code></td><td>varchar(80)</td><td>NO</td><td>''</td><td></td><td>Nombre del paciente</td></tr>
+          <tr><td><code>cedula</code></td><td>varchar(14)</td><td>NO</td><td>' '</td><td></td><td>Cédula del paciente</td></tr>
+          <tr><td><code>emision</code></td><td>date</td><td>NO</td><td>'0000-00-00'</td><td></td><td>Fecha de emisión de la factura</td></tr>
+          <tr><td><code>fechanac</code></td><td>date</td><td>NO</td><td>'0000-00-00'</td><td></td><td>Fecha de nacimiento</td></tr>
+          <tr><td><code>telefonos</code></td><td>varchar(30)</td><td>NO</td><td>''</td><td></td><td>Teléfonos del paciente</td></tr>
+          <tr><td><code>pid</code></td><td>varchar(6)</td><td>NO</td><td>''</td><td></td><td>Identificador interno del proceso</td></tr>
+          <tr><td><code>codigo</code></td><td>varchar(6)</td><td>NO</td><td>''</td><td><span class="pk-badge" style="background:#3B82F6;color:white">FK → tipoexamenesti</span></td><td>Código del tipo de examen</td></tr>
+          <tr><td><code>nombre</code></td><td>varchar(60)</td><td>NO</td><td>''</td><td>KEY</td><td>Nombre del examen</td></tr>
+          <tr><td><code>fecha</code></td><td>date</td><td>NO</td><td>'0000-00-00'</td><td></td><td>Fecha de registro del resultado</td></tr>
+          <tr><td><code>hora</code></td><td>varchar(10)</td><td>NO</td><td>''</td><td></td><td>Hora de registro</td></tr>
+          <tr><td><code>bioana</code></td><td>varchar(8)</td><td>NO</td><td>''</td><td><span class="pk-badge" style="background:#3B82F6;color:white">FK → bioanalistas</span></td><td>Código del bioanalista</td></tr>
+          <tr><td><code>notas</code></td><td>longtext</td><td>SÍ</td><td>NULL</td><td></td><td>Observaciones / notas</td></tr>
+          <tr><td><code>metodos</code></td><td>longtext</td><td>SÍ</td><td>NULL</td><td></td><td>Métodos utilizados</td></tr>
+          <tr><td><code>cantidad</code></td><td>double(11,0)</td><td>NO</td><td>1</td><td></td><td>Cantidad</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- examenesmv -->
+    <div class="card" id="t-examenesmv">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">examenesmv <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Detalle de valores de cada parámetro perteneciente a un resultado (cabecera en <code>examenesti</code>).</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Nulo</th><th>Default</th><th>Índice</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>factura</code></td><td>varchar(8)</td><td>NO</td><td>''</td><td>KEY</td><td>Número de factura</td></tr>
+          <tr><td><code>agencia</code></td><td>varchar(3)</td><td>NO</td><td>''</td><td></td><td>Agencia</td></tr>
+          <tr><td><code>codigoex</code></td><td>varchar(6)</td><td>NO</td><td>''</td><td><span class="pk-badge" style="background:#3B82F6;color:white">FK → tipoexamenesti</span></td><td>Código del tipo de examen</td></tr>
+          <tr><td><code>pid</code></td><td>varchar(6)</td><td>NO</td><td>''</td><td></td><td>Identificador del proceso</td></tr>
+          <tr><td><code>orden</code></td><td>varchar(6)</td><td>NO</td><td>''</td><td></td><td>Orden</td></tr>
+          <tr><td><code>posicion</code></td><td>double(4,0)</td><td>NO</td><td>0</td><td></td><td>Posición de impresión</td></tr>
+          <tr><td><code>impsiempre</code></td><td>tinyint(4)</td><td>NO</td><td>0</td><td></td><td>Imprimir siempre</td></tr>
+          <tr><td><code>nombre</code></td><td>varchar(80)</td><td>NO</td><td>''</td><td></td><td>Nombre del parámetro</td></tr>
+          <tr><td><code>inferior</code></td><td>varchar(200)</td><td>NO</td><td>''</td><td></td><td>Rango inferior</td></tr>
+          <tr><td><code>superior</code></td><td>varchar(200)</td><td>NO</td><td>''</td><td></td><td>Rango superior</td></tr>
+          <tr><td><code>unidad</code></td><td>varchar(20)</td><td>NO</td><td>''</td><td></td><td>Unidad</td></tr>
+          <tr><td><code>refer1</code>, <code>refer2</code></td><td>varchar(40)</td><td>NO</td><td>''</td><td></td><td>Referencias</td></tr>
+          <tr><td><code>resultado</code></td><td>longtext</td><td>SÍ</td><td>NULL</td><td></td><td>Valor del resultado</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- config -->
+    <div class="card" id="t-config">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">config <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Tabla de configuración general de la instalación (una sola fila esperada).</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>nrofiscal1</code>, <code>nrofiscal2</code></td><td>varchar(20)</td><td>Números de identificación fiscal (RIF / NIT)</td></tr>
+          <tr><td><code>nomfiscal1</code>, <code>nomfiscal2</code></td><td>varchar(15)</td><td>Etiquetas de los números fiscales</td></tr>
+          <tr><td><code>direccion</code></td><td>varchar(160)</td><td>Dirección del laboratorio</td></tr>
+          <tr><td><code>telefonos</code>, <code>fax</code>, <code>email</code></td><td>varchar</td><td>Datos de contacto</td></tr>
+          <tr><td><code>tasacambio</code></td><td>double(20,7)</td><td>Tasa de cambio</td></tr>
+          <tr><td><code>website</code></td><td>varchar(90)</td><td>Sitio web</td></tr>
+          <tr><td><code>monnac</code>, <code>monnacsimb</code></td><td>varchar</td><td>Moneda nacional y símbolo</td></tr>
+          <tr><td><code>monex</code>, <code>monexsimb</code></td><td>varchar</td><td>Moneda extranjera y símbolo</td></tr>
+          <tr><td><code>filefondo</code>, <code>fondoscr</code></td><td>varchar(100)</td><td>Rutas de imágenes de fondo</td></tr>
+          <tr><td><code>nexamen</code></td><td>varchar(8)</td><td>Contador / prefijo de exámenes</td></tr>
+          <tr><td><code>nrutafact</code></td><td>varchar(100)</td><td>Ruta de facturas</td></tr>
+          <tr><td><code>cfactura</code>, <code>ccliente</code>, <code>ccedula</code>, <code>ctelefonos</code></td><td>varchar</td><td>Etiquetas de campos en reportes</td></tr>
+          <tr><td><code>crefer1</code>, <code>crefer2</code></td><td>varchar(20)</td><td>Etiquetas de referencias</td></tr>
+          <tr><td><code>nshowref</code></td><td>tinyint</td><td>Mostrar referencias</td></tr>
+          <tr><td><code>rutareporte</code>, <code>rutaquery</code></td><td>varchar(200)</td><td>Rutas de reportes y queries</td></tr>
+          <tr><td><code>patrocinado</code>, <code>suscanual</code></td><td>double</td><td>Flags de patrocinio / suscripción</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- usuarios -->
+    <div class="card" id="t-usuarios">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">usuarios <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Usuarios del sistema y permisos globales de operación.</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>username</code></td><td>varchar(30)</td><td>Nombre de usuario (login)</td></tr>
+          <tr><td><code>nickname</code></td><td>varchar(10)</td><td>Alias</td></tr>
+          <tr><td><code>userid</code></td><td>varchar(10)</td><td>Identificador / clave interna</td></tr>
+          <tr><td><code>uaddinfo</code>, <code>umodinfo</code>, <code>ukillinfo</code></td><td>tinyint</td><td>Permisos de agregar / modificar / eliminar</td></tr>
+          <tr><td><code>umodiform</code></td><td>tinyint</td><td>Permitir modificar formularios</td></tr>
+          <tr><td><code>uautoriza</code></td><td>tinyint</td><td>Autorizar operaciones</td></tr>
+          <tr><td><code>uperfsuper</code></td><td>tinyint</td><td>Perfil superusuario</td></tr>
+          <tr><td><code>uacceconf</code></td><td>tinyint</td><td>Acceso a configuración</td></tr>
+          <tr><td><code>ucreauser</code></td><td>tinyint</td><td>Crear usuarios</td></tr>
+          <tr><td><code>email</code> + campos mail_*</td><td>varchar / double</td><td>Configuración de correo del usuario</td></tr>
+          <tr><td><code>wwwsite</code></td><td>varchar(100)</td><td>Sitio web personal</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- optmenu -->
+    <div class="card" id="t-optmenu">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">optmenu <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Catálogo de opciones de menú del sistema.</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>modulo</code></td><td>varchar(1)</td><td>Módulo al que pertenece</td></tr>
+          <tr><td><code>codigo</code></td><td>varchar(10)</td><td>Código de la opción</td></tr>
+          <tr><td><code>nombre</code></td><td>varchar(40)</td><td>Nombre visible</td></tr>
+          <tr><td><code>asignada</code></td><td>tinyint</td><td>Indicador de asignación</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- useroption -->
+    <div class="card" id="t-useroption">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">useroption <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Opciones de menú habilitadas para cada usuario.</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>username</code></td><td>varchar(30)</td><td>Usuario (FK → usuarios)</td></tr>
+          <tr><td><code>modulo</code></td><td>varchar(1)</td><td>Módulo</td></tr>
+          <tr><td><code>codigo</code></td><td>varchar(10)</td><td>Código de opción</td></tr>
+          <tr><td><code>nombre</code></td><td>varchar(40)</td><td>Nombre</td></tr>
+          <tr><td><code>asignada</code></td><td>tinyint</td><td>1 = asignada</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- ahelp -->
+    <div class="card" id="t-ahelp">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">ahelp <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Textos de ayuda en línea del sistema.</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>codigoid</code></td><td>varchar(10)</td><td>Código de la ayuda</td></tr>
+          <tr><td><code>titulo</code></td><td>varchar(40)</td><td>Título</td></tr>
+          <tr><td><code>readme</code></td><td>longtext</td><td>Contenido de la ayuda</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- reportes -->
+    <div class="card" id="t-reportes">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">reportes <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Definición de reportes disponibles.</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>tipo</code></td><td>varchar(3)</td><td>Tipo / categoría del reporte</td></tr>
+          <tr><td><code>namereport</code></td><td>varchar(16)</td><td>Nombre interno del reporte</td></tr>
+          <tr><td><code>titulo</code></td><td>varchar(60)</td><td>Título visible</td></tr>
+          <tr><td><code>descrip</code></td><td>longtext</td><td>Descripción</td></tr>
+          <tr><td><code>condicion</code></td><td>longtext</td><td>Condición de filtrado</td></tr>
+          <tr><td><code>tipocond</code></td><td>decimal(2,0)</td><td>Tipo de condición</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- errores -->
+    <div class="card" id="t-errores">
+      <div class="card-title">Estructura de tabla</div>
+      <h3 style="margin-top:0">errores <span class="pk-badge">con datos</span></h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Log de errores capturados por la aplicación (principalmente problemas de impresión de QR y variables no encontradas).</p>
+      <div style="overflow-x:auto">
+      <table class="dict">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>usuario</code></td><td>varchar(25)</td><td>Usuario que generó el error</td></tr>
+          <tr><td><code>fecha</code>, <code>hora</code></td><td>date / varchar</td><td>Momento del error</td></tr>
+          <tr><td><code>programa</code></td><td>varchar(254)</td><td>Pila de llamadas / formulario</td></tr>
+          <tr><td><code>metodo</code></td><td>varchar(106)</td><td>Método donde ocurrió</td></tr>
+          <tr><td><code>lineanro</code>, <code>nroerror</code></td><td>double</td><td>Línea y número de error</td></tr>
+          <tr><td><code>tipoerror</code></td><td>varchar(254)</td><td>Tipo / mensaje técnico</td></tr>
+          <tr><td><code>descripcio</code></td><td>varchar(128)</td><td>Descripción legible</td></tr>
+          <tr><td><code>dbfname</code>, <code>basedato</code></td><td>varchar</td><td>Tabla / base de datos involucrada</td></tr>
+          <tr><td><code>estacion</code>, <code>ncurdir</code>, <code>memfree</code>, etc.</td><td>varios</td><td>Información del entorno</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Resto -->
+    <div class="card" id="t-restantes">
+      <div class="card-title">Tablas auxiliares / vacías</div>
+      <h3 style="margin-top:0">Resto de tablas</h3>
+
+      <h4>agenda <span class="badge badge-empty">vacía</span></h4>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Agenda diaria por usuario (campos mañana / tarde / noche y contadores). Campos clave: <code>id_empresa</code>, <code>agencia</code>, <code>usuario</code>, <code>fecha</code>, <code>manana</code>, <code>tarde</code>, <code>noche</code>, <code>rmanana</code>, <code>rtarde</code>, <code>rnoche</code>.</p>
+
+      <h4>agendamv <span class="badge badge-empty">vacía</span></h4>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Eventos o recordatorios de la agenda. Campos: <code>id_empresa</code>, <code>agencia</code>, <code>fecha</code>, <code>hora</code>, <code>descrip</code>, <code>usuario</code>, <code>confiden</code>, <code>receptores</code>, <code>mostrar_unavez</code>, <code>mostrarya</code>.</p>
+
+      <h4>agendaus <span class="badge badge-empty">vacía</span></h4>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Usuarios autorizados para la agenda. Campos: <code>id_empresa</code>, <code>agencia</code>, <code>nombre</code>, <code>pasw</code>.</p>
+
+      <h4>cfgrep <span class="badge badge-empty">vacía</span></h4>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Configuración avanzada de reportes (condiciones, campos de respuesta, alcance).</p>
+
+      <h4>procesos <span class="badge badge-empty">vacía</span></h4>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Procesos adicionales / personalizados que se pueden ejecutar desde el menú.</p>
+
+      <h4>telefono <span class="badge badge-empty">vacía</span></h4>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Directorio telefónico interno (nombre, apellido, empresa, contacto, notas).</p>
+
+      <h4>tranuser <span class="pk-badge">con datos</span></h4>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Auditoría de acciones de usuarios (creación de reportes, etc.). Campos: <code>clave</code>, <code>usuario</code>, <code>operacion</code>, <code>fecha</code>, <code>hora</code>, <code>estacion</code>.</p>
+
+      <h4>userlist <span class="badge badge-empty">vacía</span></h4>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Control de sesiones activas por estación de trabajo.</p>
+    </div>
+  </section>
+
+  <!-- ========== NOTAS ========== -->
+  <section id="notas">
+    <h2>Notas Técnicas y Recomendaciones</h2>
+    <div class="card">
+      <ul style="font-size:0.9rem;">
+        <li><strong>Ausencia de PRIMARY KEY y FOREIGN KEY:</strong> El esquema proviene de una migración desde Visual FoxPro. Se recomienda agregar claves primarias formales y restricciones de integridad referencial para mejorar la robustez.</li>
+        <li><strong>Campos fecha con valor '0000-00-00':</strong> Común en versiones antiguas de MySQL. En MySQL 8+ este valor ya no es válido por defecto; se debe normalizar a <code>NULL</code> o a una fecha sentinela válida.</li>
+        <li><strong>Tipos double(4,0) / double(2,0):</strong> Usados como enteros. Conviene migrarlos a <code>INT</code> o <code>SMALLINT</code>.</li>
+        <li><strong>Charset utf8:</strong> En MySQL moderno se recomienda <code>utf8mb4</code> para soporte completo de Unicode.</li>
+        <li><strong>Integración externa:</strong> El campo <code>factura</code> es el enlace principal con el sistema de facturación de clínicas (no incluido en este dump).</li>
+        <li><strong>Errores registrados:</strong> Los logs muestran problemas frecuentes con la librería QRCodeLib.dll (32-bit) y variables no encontradas al imprimir listados, típicos de entornos de demostración o migraciones incompletas.</li>
+      </ul>
+
+      <div class="note">
+        <strong>Sugerencia de mejora:</strong> Crear un script de normalización que:
+        <ol>
+          <li>Agregue <code>PRIMARY KEY</code> a cada tabla según las claves lógicas indicadas.</li>
+          <li>Defina <code>FOREIGN KEY</code> entre <code>tipoexamenesti</code> ↔ <code>tipoexamenesmv</code>, <code>examenesti</code> ↔ <code>examenesmv</code>, <code>bioanalistas</code> ↔ <code>examenesti</code>, etc.</li>
+          <li>Convierta fechas inválidas y tipos numéricos inadecuados.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  Modelo generado desde dump SQL · <strong>Premium Soft Laboratorios</strong> · Ecosistema <a href="https://pskloud-software-empresarial-en-la-nube.ai.studio/" target="_blank">PSKloud</a> · 2026
+</footer>
+
+<script>
+function filterTables() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  document.querySelectorAll('.table-chip').forEach(el => {
+    const name = el.textContent.toLowerCase();
+    el.classList.toggle('hidden', q && !name.includes(q));
+  });
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeIcon').textContent = isDark ? '☀' : '☾';
+  document.getElementById('themeLabel').textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
+}
+
+document.documentElement.setAttribute('data-theme', 'light');
+document.getElementById('themeIcon').textContent = '☀';
+document.getElementById('themeLabel').textContent = 'Modo Claro';
+
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'neutral',
+  themeVariables: {
+    primaryColor: '#00689D',
+    primaryTextColor: '#fff',
+    primaryBorderColor: '#004d75',
+    lineColor: '#A4BD54',
+    secondaryColor: '#A4BD54',
+    tertiaryColor: '#F4F7FA'
+  }
+});
+</script>
+</body>
+</html>
